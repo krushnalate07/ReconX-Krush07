@@ -1,3 +1,4 @@
+import hashlib
 import ssl
 import socket
 
@@ -35,6 +36,7 @@ def analyze_live_tls(target):
                 sock, server_hostname=hostname
             ) as tls:
                 cert = tls.getpeercert()
+                certificate_der = tls.getpeercert(binary_form=True)
                 version = tls.version()
                 cipher = tls.cipher()
 
@@ -71,6 +73,62 @@ def analyze_live_tls(target):
             ("Days Remaining", days),
         ]
 
+
+        dns_names = sorted({
+            value.lower()
+            for kind, value in cert.get("subjectAltName", ())
+            if kind == "DNS"
+        })
+
+
+        hostname_normalized = hostname.lower().rstrip(".")
+
+        scoped_names = sorted({
+            name for name in dns_names
+            if not name.startswith("*.")
+            and (
+                name == hostname_normalized
+                or name.endswith("." + hostname_normalized)
+            )
+        })
+
+        wildcard_names = sorted({
+            name for name in dns_names
+            if name.startswith("*.")
+        })
+
+        other_names = sorted(
+            set(dns_names)
+            - set(scoped_names)
+            - set(wildcard_names)
+        )
+
+        results.extend([
+            ("In-scope Certificate Names",
+             ", ".join(scoped_names) or "None observed"),
+            ("Wildcard Certificate Names",
+             ", ".join(wildcard_names) or "None observed"),
+            ("Other Certificate Names",
+             ", ".join(other_names) or "None observed"),
+            ("Active Subdomains",
+             "Not independently verified")
+        ])
+
+        results.extend([
+            (
+                "Certificate DNS Names",
+                ", ".join(dns_names) or "Not disclosed"
+            ),
+            (
+                "Certificate SHA-256",
+                hashlib.sha256(certificate_der).hexdigest()
+            ),
+            (
+                "Certificate Serial Number",
+                cert.get("serialNumber", "Not disclosed")
+            )
+        ])
+
         table = Table(title="Live SSL/TLS Assessment")
         table.add_column("Property", style="cyan")
         table.add_column("Actual Result")
@@ -86,11 +144,27 @@ def analyze_live_tls(target):
             style="yellow"
         )
 
+        return {
+            "status": "success",
+            "properties": dict(results),
+            "certificate_dns_names": dns_names,
+            "scoped_certificate_names": scoped_names,
+            "wildcard_names": wildcard_names,
+            "other_certificate_names": other_names,
+            "active_subdomains_verified": False
+        }
+
     except (OSError, ValueError, KeyError) as error:
         console.print(
             Text(f"TLS Assessment Failed: {error}"),
             style="red"
         )
+
+
+        return {
+            "status": "failed",
+            "error": str(error)
+        }
 
 
 if __name__ == "__main__":

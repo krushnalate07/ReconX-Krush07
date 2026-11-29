@@ -194,3 +194,38 @@ ReconX v2.3.0
 Working Educational Local Lab Release.
 
 **ReconX - Learn. Analyze. Understand. Secure.**
+
+## ReconX v3.0 Development Preview
+
+Live HTTPS reconnaissance is available through menu option 13.
+
+### Live Mode Features
+
+- Public DNS records and IP addresses
+- Verified TLS connections
+- Certificate metadata and SHA-256 fingerprint
+- Certificate DNS name classification
+- Security header analysis
+- Technology metadata
+- HTTP infrastructure evidence
+- Structured JSON, HTML and TXT reports
+
+Live Mode does not require the local lab servers.
+
+### Current Limitations
+
+- Active subdomain discovery is not implemented.
+- WAF presence is not independently verified.
+- Load balancer topology and backend count remain unknown.
+- Network port assessment remains lab-only.
+- Missing security headers are not confirmed vulnerabilities.
+- Live Mode supports HTTPS on port 443.
+- Use only on authorized targets.
+
+### Testing
+
+Run automated tests:
+
+    python -m unittest discover -s tests -v
+
+Development validation: 53 automated tests passed.

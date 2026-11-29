@@ -37,7 +37,11 @@ def analyze_http(target):
                         "Page assessment skipped.",
                         style="yellow"
                     )
-                    return
+                    return {
+                        "status": "partial",
+                        "http_status": status,
+                        "page_assessed": False
+                    }
 
                 html = response.raw.read(
                     1024 * 1024,
@@ -49,6 +53,7 @@ def analyze_http(target):
         table.add_column("Status")
         table.add_column("Actual Value")
 
+        findings = []
         present = 0
         missing = 0
         empty = 0
@@ -65,6 +70,12 @@ def analyze_http(target):
             else:
                 state = "Present"
                 present += 1
+
+            findings.append({
+                "header": name,
+                "status": state.lower(),
+                "value": value
+            })
 
             table.add_row(
                 name,
@@ -128,6 +139,45 @@ def analyze_http(target):
             Text(headers.get("Cache-Control", "Not disclosed"))
         )
 
+
+        evidence = {}
+
+        for name in (
+            "Server",
+            "Via",
+            "Cache-Control",
+            "Age",
+            "Content-Type",
+            "Content-Encoding",
+            "Vary"
+        ):
+            value = headers.get(name)
+
+            if value and value.strip():
+                evidence[name] = value.strip()
+
+        infrastructure.add_row(
+            "Proxy Metadata",
+            Text(evidence.get("Via", "Not disclosed"))
+        )
+
+        infrastructure.add_row(
+            "Cache Age",
+            Text(evidence.get("Age", "Not disclosed"))
+        )
+
+        infrastructure.add_row(
+            "Content Encoding",
+            Text(evidence.get(
+                "Content-Encoding", "Not disclosed"
+            ))
+        )
+
+        infrastructure.add_row(
+            "Response Variation",
+            Text(evidence.get("Vary", "Not disclosed"))
+        )
+
         console.print(infrastructure)
         console.print(
             "Multiple DNS addresses do not prove "
@@ -137,11 +187,39 @@ def analyze_http(target):
         console.print("HTTP Requests: 1")
         console.print("Metadata identities are not independently verified.")
 
+        return {
+            "status": "success",
+            "http_status": status,
+            "page_assessed": True,
+            "security_headers": findings,
+            "header_counts": {
+                "present": present,
+                "missing": missing,
+                "empty": empty
+            },
+            "technology": metadata,
+            "infrastructure": {
+                "waf": "unknown",
+                "load_balancer": "unknown",
+                "backend_count": None,
+                "algorithm": None,
+                "server": headers.get("Server"),
+                "cache_control": headers.get("Cache-Control"),
+                "response_evidence": evidence
+            }
+        }
+
     except Exception as error:
         console.print(
             Text(f"HTTP Analysis Failed: {error}"),
             style="red"
         )
+
+
+        return {
+            "status": "failed",
+            "error": str(error)
+        }
 
 
 def live_recon(target):
@@ -169,18 +247,40 @@ def live_recon(target):
     console.print(Text(f"Target: {target}"))
 
     console.rule("01 - DNS & IP Discovery")
-    analyze_live_dns(target)
+    dns_data = analyze_live_dns(target)
 
     console.rule("02 - SSL/TLS Assessment")
-    analyze_live_tls(target)
+    tls_data = analyze_live_tls(target)
 
     console.rule("03 - HTTP & Security Headers")
-    analyze_http(target)
+    http_data = analyze_http(target)
 
     console.rule("Reconnaissance Finished")
     console.print(
         "Review individual results for failures and limitations."
     )
+
+
+    modules = {
+        "dns": dns_data or {"status": "failed"},
+        "tls": tls_data or {"status": "failed"},
+        "http": http_data or {"status": "failed"}
+    }
+
+    states = [item["status"] for item in modules.values()]
+
+    overall = (
+        "success" if all(s == "success" for s in states)
+        else "failed" if all(s == "failed" for s in states)
+        else "partial"
+    )
+
+    console.print(f"Assessment Status: {overall}")
+
+    return {
+        "status": overall,
+        "modules": modules
+    }
 
 
 if __name__ == "__main__":

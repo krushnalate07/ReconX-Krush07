@@ -43,6 +43,8 @@ def analyze_live_dns(target):
     table.add_column("Status")
 
     found = set()
+    records = []
+    queries = {}
 
     for record_type in RECORD_TYPES:
         try:
@@ -60,6 +62,13 @@ def analyze_live_dns(target):
                     continue
 
                 found.add(key)
+                queries[record_type] = "found"
+                records.append({
+                    "type": record_type,
+                    "value": value,
+                    "ttl": answer.rrset.ttl,
+                    "record_owner": str(answer.rrset.name)
+                })
 
                 table.add_row(
                     record_type,
@@ -69,16 +78,19 @@ def analyze_live_dns(target):
                 )
 
         except dns.resolver.NoAnswer:
+            queries[record_type] = "no_record"
             table.add_row(
                 record_type, "-", "-",
                 "[yellow]No record[/yellow]"
             )
 
         except dns.resolver.NXDOMAIN:
+            queries[record_type] = "nxdomain"
             console.print("Domain does not exist.")
             break
 
         except (dns.exception.DNSException, OSError) as error:
+            queries[record_type] = "failed"
             table.add_row(
                 record_type,
                 Text(str(error)),
@@ -106,6 +118,29 @@ def analyze_live_dns(target):
         "DNS addresses may belong to a CDN "
         "or reverse proxy, not the origin server."
     )
+
+
+    for kind in RECORD_TYPES:
+        queries.setdefault(kind, "not_checked")
+
+    complete = all(
+        state in ("found", "no_record")
+        for state in queries.values()
+    )
+
+    return {
+        "status": "success" if complete else (
+            "partial" if records else "failed"
+        ),
+        "hostname": hostname,
+        "records": sorted(
+            records,
+            key=lambda r: (r["type"], r["value"])
+        ),
+        "addresses": addresses,
+        "query_status": queries,
+        "unique_records": len(records)
+    }
 
 
 if __name__ == "__main__":

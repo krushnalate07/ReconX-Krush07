@@ -26,7 +26,7 @@ def run_live_report():
         return
 
     with recon_console.capture() as capture:
-        live_recon(target)
+        results = live_recon(target)
 
     output = capture.get()
     console.print(Text(output))
@@ -45,6 +45,11 @@ def run_live_report():
         "target": target,
         "generated_at": now.isoformat(),
         "output": output,
+        "schema_version": 1,
+        "assessment": results or {
+            "status": "failed",
+            "modules": {}
+        },
         "limitations": [
             "Review individual module results.",
             "Missing headers are not confirmed vulnerabilities.",
