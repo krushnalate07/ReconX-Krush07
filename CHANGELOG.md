@@ -1,3 +1,21 @@
+# ReconX v3.0.1
+
+## Fixed
+
+- Explicit HTTP connection failure classification.
+- Security headers marked Not Assessed when analysis fails.
+- Clear distinction between missing and unavailable evidence.
+- Improved HTTP and TLS assessment coverage reporting.
+- Clarified limitations of zero confirmed vulnerabilities.
+
+## Testing
+
+- Added four HTTP failure handling tests.
+- Total automated tests: 98.
+- No additional dependencies.
+
+---
+
 # ReconX v3.0.0
 
 ## Added

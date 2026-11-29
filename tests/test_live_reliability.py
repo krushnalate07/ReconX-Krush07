@@ -51,6 +51,56 @@ class LiveReliabilityTests(unittest.TestCase):
         result = analyze_http("https://example.test")
         self.assertEqual(result["status"], "failed")
 
+    def check_failed_http(self, error, expected_type):
+        from modules.security_assessment import assess_security
+
+        with patch("modules.live_recon.requests.Session") as session:
+            client = session.return_value.__enter__.return_value
+            client.get.side_effect = error
+
+            result = analyze_http("https://example.test")
+
+            self.assertEqual(result["status"], "failed")
+            self.assertEqual(result["error_type"], expected_type)
+            self.assertIsNone(result["http_status"])
+            self.assertEqual(len(result["security_headers"]), 8)
+            self.assertEqual(result["header_counts"]["not_assessed"], 8)
+            self.assertEqual(result["header_counts"]["missing"], 0)
+            self.assertEqual(result["recommendations"], [])
+
+            for item in result["security_headers"]:
+                self.assertEqual(item["status"], "not_assessed")
+                self.assertIsNone(item["value"])
+
+            assessment = assess_security(result)
+            self.assertFalse(assessment["http_assessed"])
+            self.assertEqual(assessment["finding_count"], 0)
+            client.get.assert_called_once()
+
+    def test_connection_error_reporting(self):
+        self.check_failed_http(
+            requests.exceptions.ConnectionError("Remote disconnected"),
+            "connection_error"
+        )
+
+    def test_tls_error_reporting(self):
+        self.check_failed_http(
+            requests.exceptions.SSLError("Certificate verification failed"),
+            "tls_error"
+        )
+
+    def test_timeout_reporting(self):
+        self.check_failed_http(
+            requests.exceptions.Timeout("Timeout"),
+            "timeout"
+        )
+
+    def test_unexpected_error_reporting(self):
+        self.check_failed_http(
+            RuntimeError("Unexpected analysis failure"),
+            "analysis_error"
+        )
+
     def test_module_failure(self):
         module = MagicMock(side_effect=RuntimeError("Test failure"))
         result = safe_module(module, "https://example.test")

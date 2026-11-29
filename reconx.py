@@ -23,7 +23,7 @@ from modules.live_report import run_live_report
 
 console = Console()
 
-VERSION = "3.0.0"
+VERSION = "3.0.1"
 
 MODULES = {
     "01": run_live_report,

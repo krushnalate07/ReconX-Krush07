@@ -408,15 +408,79 @@ def analyze_http(target):
         }
 
     except Exception as error:
+        if isinstance(error, requests.exceptions.SSLError):
+            error_type = "tls_error"
+            reason = "HTTPS verification or TLS connection failed."
+        elif isinstance(error, requests.exceptions.Timeout):
+            error_type = "timeout"
+            reason = "HTTP request timed out."
+        elif isinstance(error, requests.exceptions.ConnectionError):
+            error_type = "connection_error"
+            reason = "HTTP connection failed or was interrupted."
+        elif isinstance(error, requests.exceptions.RequestException):
+            error_type = "request_error"
+            reason = "HTTP request could not be completed."
+        else:
+            error_type = "analysis_error"
+            reason = "HTTP analysis could not be completed."
+
         console.print(
             Text(f"HTTP Analysis Failed: {error}"),
             style="red"
         )
 
+        console.print(Text(f"Failure category: {error_type}"))
+        console.print(Text(f"Reason: {reason}"))
+
+        table = Table(title="Security Headers")
+        table.add_column("Header")
+        table.add_column("Status")
+        table.add_column("Actual Value")
+
+        findings = []
+
+        for name in HEADERS:
+            table.add_row(
+                name,
+                "Not Assessed",
+                "Unavailable"
+            )
+
+            findings.append({
+                "header": name,
+                "status": "not_assessed",
+                "value": None
+            })
+
+        console.print(table)
+        console.print("Security Headers Assessment: Not Assessed")
+        console.print(f"Not assessed: {len(findings)}")
+        console.print("Cookie assessment: Not Assessed")
+        console.print("Technology assessment: Not Assessed")
+        console.print(
+            "Unavailable evidence must not be classified "
+            "as missing security controls."
+        )
 
         return {
             "status": "failed",
-            "error": str(error)
+            "error": str(error),
+            "error_type": error_type,
+            "reason": reason,
+            "http_status": None,
+            "page_assessed": False,
+            "security_headers": findings,
+            "header_counts": {
+                "present": 0,
+                "missing": 0,
+                "empty": 0,
+                "not_assessed": len(findings)
+            },
+            "cookie_security": {
+                "status": "not_assessed",
+                "cookies": []
+            },
+            "recommendations": []
         }
 
 
@@ -568,6 +632,23 @@ def live_recon(target):
     )
     console.print(
         "Exploit testing: Not performed"
+    )
+
+    console.print(
+        "HTTP security coverage:",
+        "Assessed" if security_data["http_assessed"]
+        else "Not Assessed"
+    )
+
+    console.print(
+        "TLS security coverage:",
+        "Assessed" if security_data["tls_assessed"]
+        else "Not Assessed"
+    )
+
+    console.print(
+        "Zero confirmed vulnerabilities does not "
+        "establish that a target is secure."
     )
 
     console.print(

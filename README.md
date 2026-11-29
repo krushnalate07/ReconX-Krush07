@@ -2,7 +2,7 @@
 
 ## Automated Web Application Reconnaissance Framework
 
-- Version: 3.0.0
+- Version: 3.0.1
 - Platform: Kali Linux / Compatible Linux
 - Language: Python
 - License: MIT
@@ -155,7 +155,7 @@ Review reports before sharing them publicly.
     python -m unittest discover -s tests -v
     python -m pip check
 
-Release validation includes 94 automated tests,
+Release validation includes 98 automated tests,
 HTTP and HTTPS live smoke tests, report generation
 and dependency consistency checks.
 

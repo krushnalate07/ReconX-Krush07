@@ -2,7 +2,7 @@
 
 ## Supported Release
 
-ReconX 3.0.0
+ReconX 3.0.1
 
 ## Authorized Usage
 
