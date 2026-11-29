@@ -1,0 +1,11 @@
+{
+    "domain": "reconx.test",
+    "registrar": "ReconX Lab Registrar",
+    "creation_date": "2025-01-01",
+    "expiration_date": "2028-01-01",
+    "name_servers": [
+        "ns1.reconx.test",
+        "ns2.reconx.test"
+    ],
+    "source": "Simulated WHOIS Dataset"
+}

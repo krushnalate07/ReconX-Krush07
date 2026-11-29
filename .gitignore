@@ -1,0 +1,78 @@
+
+# ==========================================
+# ReconX - Git Ignore Configuration
+# Version: 2.3.0
+# ==========================================
+
+# Python virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Python cache and compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.crt
+*.cer
+*.p12
+*.pfx
+secrets.json
+credentials.json
+
+# Generated reconnaissance reports
+reports/*
+!reports/.gitkeep
+
+# Backup files and archives
+*.bak
+*.bak.*
+*.backup
+*.old
+*.tar.gz
+*.zip
+*.swp
+*.swo
+*~
+
+# Log files
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.temp
+.cache/
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+
+# Python build artifacts
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# IDE and editor settings
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# End of ReconX Git Ignore Configuration

@@ -1,0 +1,10 @@
+{
+    "domain": "reconx.test",
+    "last_analysis_stats": {
+        "harmless": 65,
+        "malicious": 0,
+        "suspicious": 0,
+        "undetected": 5
+    },
+    "source": "Simulated VirusTotal Dataset"
+}
