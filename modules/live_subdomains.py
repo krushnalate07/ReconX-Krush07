@@ -36,7 +36,7 @@ def analyze_subdomains(target, tls_data):
     for name in candidates:
         table.add_row("Candidate", Text(name))
 
-    table.add_row("DNS Verification", "Not performed")
+    table.add_row("DNS Verification", "Separate verification stage")
     console.print(table)
 
     return {

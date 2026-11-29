@@ -174,7 +174,18 @@ def analyze_live_tls(target):
 
         return {
             "status": "failed",
-            "error": str(error)
+            "error": str(error),
+            "error_type": (
+                "certificate_verification"
+                if isinstance(error, ssl.SSLCertVerificationError)
+                else "connection_or_analysis_error"
+            ),
+            "verification_code": getattr(
+                error, "verify_code", None
+            ),
+            "verification_message": getattr(
+                error, "verify_message", None
+            )
         }
 
 

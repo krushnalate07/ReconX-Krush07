@@ -1,6 +1,5 @@
 
 
-from pathlib import Path
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
@@ -24,7 +23,7 @@ from modules.live_report import run_live_report
 
 console = Console()
 
-VERSION = "3.0-beta.1"
+VERSION = "3.0.0"
 
 MODULES = {
     "01": run_live_report,
@@ -40,42 +39,7 @@ MODULES = {
     "11": full_recon,
     "12": generate_report,
     "13": analyze_load_balancer,
-    "14": lambda: run_application_assessment(),
-    "15": lambda: run_source_review(),
 }
-
-
-def run_application_assessment():
-    from modules.application_assessment import run_assessment
-    console.print("[cyan]Using local OWASP Juice Shop lab[/cyan]")
-    run_assessment()
-
-
-def run_source_review():
-    import json
-    from modules.source_security import assess_source, SOURCE
-
-    if not SOURCE.is_dir():
-        console.print("[red]Source review directory unavailable.[/red]")
-        return
-
-    result = assess_source()
-
-    directory = Path("reports")
-    directory.mkdir(exist_ok=True)
-
-    path = directory / "source_security_review.json"
-    path.write_text(
-        json.dumps(result, indent=4),
-        encoding="utf-8"
-    )
-
-    console.print("Files scanned:", result["files_scanned"])
-    console.print("Files skipped:", result["files_skipped"])
-    console.print("Review candidates:", result["review_candidates"])
-    console.print("Confirmed vulnerabilities: 0")
-    console.print("[yellow]Manual verification required[/yellow]")
-    console.print(f"Report: {path}")
 
 
 def banner():
@@ -114,7 +78,6 @@ def banner():
             "[green]Lab Network & TCP Port Analysis[/green]\n"
             "[green]Integrated Lab & Live Reconnaissance[/green]\n"
             "[green]HTML, JSON & TXT Report Generation[/green]\n"
-            "[green]Application & Source Security Assessment[/green]\\n"
             "[yellow]For Authorized Security Testing Only[/yellow]",
             border_style="green"
         )
@@ -146,8 +109,6 @@ def show_menu():
         ("11", "Full Reconnaissance"),
         ("12", "Generate Report"),
         ("13", "Load Balancer Analysis"),
-        ("14", "Application Security Assessment"),
-        ("15", "Source Code Security Review"),
         ("00", "Exit")
     ]
 
@@ -168,11 +129,7 @@ def show_menu():
         elif number in ("09", "13"):
             status = "[green]Lab Mode[/green]"
 
-        elif number == "14":
-            status = "[green]Application Lab[/green]"
 
-        elif number == "15":
-            status = "[green]Static Review[/green]"
 
         elif number in MODULES or number == "00":
             status = "[green]Available[/green]"
@@ -194,7 +151,7 @@ def main():
 
         choice = Prompt.ask(
             "[bold green]ReconX ~ Select Option[/bold green]",
-            choices=[f"{i:02d}" for i in range(16)]
+            choices=[f"{i:02d}" for i in range(14)]
         )
 
         if choice == "00":
@@ -275,8 +232,6 @@ def main():
             elif choice == "01":
                 run_live_report()
 
-            elif choice in ("14", "15"):
-                MODULES[choice]()
 
             elif choice == "13":
 

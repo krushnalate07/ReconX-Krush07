@@ -2,59 +2,76 @@
 
 ## Automated Web Application Reconnaissance Framework
 
-Version: 2.3.0
-Platform: Kali Linux
-Language: Python
-License: MIT
-Scope: Authorized Local Lab Only
+- Version: 3.0.0
+- Platform: Kali Linux / Compatible Linux
+- Language: Python
+- License: MIT
 
-ReconX is a modular Python-based reconnaissance
-framework designed for cybersecurity education
-and authorized local laboratory testing.
+ReconX is a modular web reconnaissance and security
+configuration assessment framework designed for cybersecurity
+education and authorized security assessments.
 
-## Features
+ReconX is not restricted to a specific website,
+technology stack or hosting provider.
 
-- Interactive Rich terminal interface
-- 12 integrated menu modules
-- Offline OSINT analysis
-- Local DNS and subdomain discovery
-- HTTP and HTTPS reconnaissance
-- Technology fingerprinting
-- Security headers assessment
-- SSL/TLS assessment
-- Simulated WAF detection
-- Local TCP connectivity analysis
-- Simulated load balancer analysis
-- Automated full reconnaissance
-- HTML, JSON and TXT reports
-- Automatic lab startup and shutdown
-- Automatic SSL certificate generation
-- Secure HTTP client
-- PIDFD process management
-- Startup failure rollback
-- Append-mode logging
-- Non-root execution support
-- 42 automated tests
+## Live Reconnaissance
 
-## Requirements
+Option 01 provides authorized live web reconnaissance
+without requiring local laboratory services.
 
-- Kali Linux or compatible Linux
-- Python with Linux PIDFD support
-- Python virtual environment
-- OpenSSL, curl, dig, ss, flock and ping
+### Features
 
-Tested with Python 3.14.7.
+- Public DNS and IP discovery
+- HTTP port 80 and HTTPS port 443 support
+- HTTPS redirect detection
+- SSL/TLS certificate verification
+- Certificate expiry and fingerprint analysis
+- Certificate-based subdomain discovery
+- DNS verification of discovered candidates
+- Security header assessment
+- Basic Content Security Policy assessment
+- Cookie security attribute assessment
+- Technology and HTML metadata extraction
+- Server version disclosure observations
+- Proxy and cache evidence classification
+- Security configuration recommendations
+- JSON, HTML and TXT reports
+
+## Local Laboratory
+
+Options 02 through 13 provide offline analysis,
+controlled reconnaissance and simulated infrastructure
+assessment.
 
 ## Installation
 
-Run as a normal user in a user-owned project directory.
+Use a normal user in a user-owned project directory.
+
+Requirements:
+
+- Linux with PIDFD support for laboratory mode
+- Python 3 and virtual environment support
+- OpenSSL, curl, dig, ss, flock and ping
+
+Install dependencies:
 
     python3 -m venv venv
     source venv/bin/activate
     python -m pip install -r requirements.txt
     chmod +x start_lab.sh stop_lab.sh
 
-## Usage
+## Live Mode Usage
+
+    source venv/bin/activate
+    python reconx.py
+
+Select option 01 and enter an authorized HTTP or HTTPS URL.
+
+Confirm authorization before continuing.
+
+Local laboratory services are not required.
+
+## Laboratory Usage
 
 Start the laboratory:
 
@@ -62,7 +79,6 @@ Start the laboratory:
 
 Launch ReconX:
 
-    source venv/bin/activate
     python reconx.py
 
 Stop the laboratory:
@@ -71,25 +87,26 @@ Stop the laboratory:
 
 Use the same normal user for all three operations.
 
-## Modules
+## Menu Options
 
-| Option | Module |
-|--------|--------|
-| 01 | Passive Reconnaissance |
-| 02 | Active Reconnaissance |
-| 03 | DNS Enumeration |
-| 04 | Subdomain Discovery |
-| 05 | Technology Fingerprinting |
-| 06 | Security Headers |
-| 07 | SSL/TLS Assessment |
-| 08 | WAF Simulation |
-| 09 | Network and Port Analysis |
-| 10 | Full Reconnaissance |
-| 11 | Report Generation |
-| 12 | Load Balancer Simulation |
-| 00 | Exit |
+| Option | Module | Scope |
+|--------|--------|-------|
+| 01 | Live Reconnaissance and Reports | Authorized live targets |
+| 02 | Passive Reconnaissance | Offline datasets |
+| 03 | Active Reconnaissance | Local lab |
+| 04 | DNS Enumeration | Local lab |
+| 05 | Subdomain Discovery | Local lab |
+| 06 | Technology Fingerprinting | Local lab |
+| 07 | Security Headers Analysis | Local lab |
+| 08 | SSL/TLS Assessment | Local lab |
+| 09 | WAF Detection | Local simulation |
+| 10 | Network and Port Analysis | Local lab |
+| 11 | Full Reconnaissance | Local lab |
+| 12 | Generate Report | Local lab |
+| 13 | Load Balancer Analysis | Local simulation |
+| 00 | Exit | Application |
 
-## Local Laboratory
+## Laboratory Services
 
 | Service | Address | Port |
 |---------|---------|------|
@@ -100,9 +117,19 @@ Use the same normal user for all three operations.
 | Load Balancer | 127.0.0.1 | 8081 |
 | Closed Port Control | 127.0.0.1 | 9999 |
 
-Local test domain: reconx.test
+Local domain: reconx.test
 
 Runtime directory: /tmp/reconx-lab
+
+## Reports
+
+Reports are stored in the reports directory.
+
+- JSON: structured live assessment results
+- HTML: readable assessment output
+- TXT: terminal assessment output
+
+Review reports before sharing them publicly.
 
 ## Project Structure
 
@@ -114,137 +141,62 @@ Runtime directory: /tmp/reconx-lab
         templates/
         tests/
         utils/
+        reconx.py
         start_lab.sh
         stop_lab.sh
-        reconx.py
         requirements.txt
         README.md
         CHANGELOG.md
         SECURITY.md
         LICENSE
-        .gitignore
 
 ## Automated Testing
 
     python -m unittest discover -s tests -v
+    python -m pip check
 
-| Test Suite | Passed |
-|------------|--------|
-| Target Validator | 15/15 |
-| Secure HTTP Client | 15/15 |
-| Process Manager | 12/12 |
-| Total | 42/42 |
-
-All 42 tests passed under both root and normal user.
-
-## Report Generation
-
-Select option 11 to generate HTML, JSON and TXT reports.
-
-Reports are stored in the reports directory.
-
-JSON reports contain metadata and captured output,
-rather than fully structured per-module findings.
+Release validation includes 94 automated tests,
+HTTP and HTTPS live smoke tests, report generation
+and dependency consistency checks.
 
 ## Security Design
 
-- Local target validation
-- Loopback-only lab service bindings
-- Disabled automatic HTTP redirects
+- Explicit authorization confirmation
+- Verified HTTPS connections
+- Disabled automatic redirect following
 - Disabled environment-derived HTTP proxies
-- HTTPS certificate verification
-- Restricted runtime permissions
-- PID identity verification
-- PIDFD-based process management
+- Bounded certificate-derived DNS verification
+- Loopback-only laboratory services
+- PIDFD-based laboratory process management
+- Cookie values excluded from cookie assessment results
 - Normal user execution recommended
-
-## Validation Results
-
-- 42 automated tests passed
-- Five laboratory services healthy
-- Controlled rollback test passed
-- Non-root startup verified
-- Non-root report generation verified
-- Python compilation passed
-- Dependency check passed
 
 ## Limitations
 
-- Passive OSINT uses offline sample datasets.
-- DNS results originate from the local lab.
-- WAF and load balancer findings are simulated.
-- Security header presence does not guarantee security.
-- Process completion does not guarantee scan success.
-- Complete outbound network isolation is not verified.
-- Abrupt startup interruption is not fully tested.
-- ReconX is not a certified vulnerability scanner.
+- Live Mode supports standard HTTP and HTTPS ports only.
+- Assessment examines the supplied URL, not every page.
+- Redirect destinations are not automatically visited.
+- Subdomain discovery is limited to certificate-derived names.
+- DNS resolution does not prove application availability.
+- TLS assessment examines the negotiated connection only.
+- Configuration findings require manual review.
+- Technology metadata is not independently verified.
+- Live WAF and load balancer topology are not verified.
+- Live network port scanning is not implemented.
+- Authentication and exploit testing are not implemented.
+- Universal website compatibility is not established.
+- ReconX is not a comprehensive vulnerability scanner.
 
 ## Ethical Usage
 
-Use ReconX only within the authorized local laboratory.
-Do not use this framework against external systems.
+Use ReconX only against systems you own or have explicit
+permission to assess.
+
+Respect authorization scope, applicable laws
+and service restrictions.
 
 ## License
 
 MIT License. See LICENSE for details.
 
-## Release
-
-ReconX v2.3.0
-Working Educational Local Lab Release.
-
 **ReconX - Learn. Analyze. Understand. Secure.**
-
-## ReconX v3.0 Development Preview
-
-Live HTTPS reconnaissance is available through menu option 13.
-
-### Live Mode Features
-
-- Public DNS records and IP addresses
-- Verified TLS connections
-- Certificate metadata and SHA-256 fingerprint
-- Certificate DNS name classification
-- Security header analysis
-- Technology metadata
-- HTTP infrastructure evidence
-- Structured JSON, HTML and TXT reports
-
-Live Mode does not require the local lab servers.
-
-### Current Limitations
-
-- Active subdomain discovery is not implemented.
-- WAF presence is not independently verified.
-- Load balancer topology and backend count remain unknown.
-- Network port assessment remains lab-only.
-- Missing security headers are not confirmed vulnerabilities.
-- Live Mode supports HTTPS on port 443.
-- Use only on authorized targets.
-
-### Testing
-
-Run automated tests:
-
-    python -m unittest discover -s tests -v
-
-Development validation: 53 automated tests passed.
-
-## v3.0-beta.1
-
-The beta includes:
-
-- Integrated live HTTPS reconnaissance
-- DNS and IP discovery
-- TLS certificate assessment
-- HTTP security header analysis
-- Public HTML metadata
-- Security recommendations
-- Proxy and cache evidence classification
-- HTTP error handling
-- Structured JSON, HTML and TXT reports
-
-Independent WAF verification, complete subdomain discovery,
-live port scanning and backend topology verification
-are not implemented in Live Mode.
-

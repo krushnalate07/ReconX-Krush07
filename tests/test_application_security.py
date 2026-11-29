@@ -1,26 +1,13 @@
 import unittest
 
-from modules.application_security_lab import (
-    test_sql_security,
-    test_xss_security,
-    test_authentication_security
-)
 from modules.security_assessment import assess_security
 from modules.subdomain_verification import verify_subdomains
 
 
 class TestApplicationSecurity(unittest.TestCase):
 
-    def test_sql(self):
-        self.assertTrue(test_sql_security()["passed"])
 
-    def test_xss(self):
-        self.assertTrue(test_xss_security()["passed"])
 
-    def test_authentication(self):
-        self.assertTrue(
-            test_authentication_security()["passed"]
-        )
 
     def test_configuration_finding(self):
         result = assess_security({

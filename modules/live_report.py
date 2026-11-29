@@ -18,7 +18,7 @@ REPORT_DIR = (
 
 
 def run_live_report():
-    target = input("Enter authorized HTTPS URL: ").strip()
+    target = input("Enter authorized HTTP/HTTPS URL: ").strip()
 
     if input(
         "Authorized to assess this target? [y/N]: "
@@ -41,7 +41,7 @@ def run_live_report():
 
     data = {
         "framework": "ReconX",
-        "version": "3.0-beta.1",
+        "version": "3.0.0",
         "mode": "Live Reconnaissance",
         "target": target,
         "generated_at": now.isoformat(),
@@ -80,7 +80,7 @@ pre {{
 </style>
 </head>
 <body>
-<h1>ReconX v3.0-beta.1</h1>
+<h1>ReconX v3.0.0</h1>
 <h2>Live Reconnaissance Report</h2>
 <p>Target: {escape(target)}</p>
 <p>Generated: {escape(now.isoformat())}</p>

@@ -6,7 +6,7 @@ from modules.live_infrastructure import analyze_infrastructure
 from modules.live_page_metadata import extract_page_metadata
 import requests
 
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urljoin
 from rich.console import Console
 from rich.table import Table
 from rich.text import Text
@@ -17,6 +17,42 @@ from modules.live_headers import HEADERS
 from modules.live_technology import extract_metadata
 
 from utils.live_console import console
+
+
+def assess_transport(target, status, location=None):
+    source = urlsplit(target)
+    result = {
+        "scheme": source.scheme,
+        "encrypted_transport": source.scheme == "https",
+        "redirect_observed": status in (301, 302, 303, 307, 308),
+        "redirect_followed": False,
+        "redirect_to_https": False,
+        "redirect_same_host": False,
+        "redirect_scheme": None,
+        "redirect_hostname": None
+    }
+
+    if result["redirect_observed"] and location:
+        try:
+            destination = urlsplit(urljoin(target, location))
+            if (
+                destination.scheme in ("http", "https")
+                and destination.hostname
+                and destination.username is None
+                and destination.password is None
+            ):
+                result["redirect_scheme"] = destination.scheme
+                result["redirect_hostname"] = destination.hostname
+                result["redirect_to_https"] = (
+                    destination.scheme == "https"
+                )
+                result["redirect_same_host"] = (
+                    destination.hostname == source.hostname
+                )
+        except ValueError:
+            pass
+
+    return result
 
 
 def analyze_http(target):
@@ -34,6 +70,22 @@ def analyze_http(target):
 
                 status = response.status_code
                 headers = response.headers.copy()
+
+                transport = assess_transport(
+                    target, status, headers.get("Location")
+                )
+
+                console.print(
+                    "Transport protocol:",
+                    transport["scheme"].upper()
+                )
+                console.print(
+                    "HTTPS redirect observed:",
+                    transport["redirect_to_https"]
+                )
+                console.print(
+                    "Redirect followed: No"
+                )
 
                 raw_headers = getattr(
                     response.raw, "headers", None
@@ -172,7 +224,7 @@ def analyze_http(target):
             "Recommendations require application-specific review."
         )
 
-        metadata = extract_metadata(headers, html)
+        metadata = extract_metadata(headers, html or b"<html></html>")
         if page_assessed:
             metadata.update(extract_page_metadata(html))
         else:
@@ -331,6 +383,7 @@ def analyze_http(target):
         return {
             "status": "success" if page_assessed else "partial",
             "http_status": status,
+            "transport_security": transport,
             "page_assessed": page_assessed,
             "security_headers": findings,
             "cookie_security": cookie_data,
@@ -391,14 +444,16 @@ def live_recon(target):
         parsed = urlsplit(target)
 
         if (
-            parsed.scheme != "https"
+            parsed.scheme not in ("http", "https")
             or not parsed.hostname
             or parsed.username is not None
             or parsed.password is not None
-            or parsed.port not in (None, 443)
+            or parsed.port not in (
+                None, 443 if parsed.scheme == "https" else 80
+            )
         ):
             raise ValueError(
-                "Valid HTTPS URL on port 443 required."
+                "Valid HTTP port 80 or HTTPS port 443 URL required."
             )
 
     except ValueError as error:
@@ -412,7 +467,14 @@ def live_recon(target):
     dns_data = safe_module(analyze_live_dns, target)
 
     console.rule("02 - SSL/TLS Assessment")
-    tls_data = safe_module(analyze_live_tls, target)
+    if parsed.scheme == "https":
+        tls_data = safe_module(analyze_live_tls, target)
+    else:
+        tls_data = {
+            "status": "not_applicable",
+            "reason": "HTTP target"
+        }
+        console.print("TLS assessment: Not applicable to HTTP")
 
     console.rule("03 - HTTP & Security Headers")
     http_data = safe_module(analyze_http, target)
@@ -427,14 +489,86 @@ def live_recon(target):
 
     subdomain_data["verification"] = verification
 
+    subdomain_data["dns_verified"] = (
+        verification["checked_count"] > 0
+        and verification["checked_count"]
+        == verification["candidate_count"]
+        and all(
+            not item["failed_queries"]
+            for item in verification["results"]
+        )
+    )
+
+    table = Table(title="Subdomain DNS Verification")
+    table.add_column("Hostname")
+    table.add_column("DNS Status")
+    table.add_column("IP Addresses")
+
+    for item in verification["results"]:
+        table.add_row(
+            Text(item["hostname"]),
+            Text(item["status"]),
+            Text(", ".join(item["addresses"]) or "None observed")
+        )
+
+    console.print(table)
+
     console.print(
-        "DNS-resolved candidates:",
+        "Total candidates:",
+        verification["candidate_count"]
+    )
+    console.print(
+        "DNS checked:",
+        verification["checked_count"]
+    )
+    console.print(
+        "DNS resolved:",
         verification["resolved_count"]
+    )
+    console.print(
+        "Unchecked candidates:",
+        verification["candidate_count"]
+        - verification["checked_count"]
+    )
+
+    console.print(
+        "Discovery coverage: certificate-derived names only."
+    )
+    console.print(
+        "DNS resolution does not confirm a running web application."
     )
 
     console.rule("05 - Security Configuration Assessment")
 
-    security_data = assess_security(http_data)
+    security_data = assess_security(http_data, tls_data)
+
+    security_table = Table(
+        title="Security Configuration Findings"
+    )
+    security_table.add_column("Category")
+    security_table.add_column("Check")
+    security_table.add_column("Evidence")
+    security_table.add_column("Recommendation")
+
+    for item in security_data["findings"]:
+        security_table.add_row(
+            Text(str(item["category"])),
+            Text(str(item["header"])),
+            Text(str(item["evidence"])),
+            Text(str(item["recommendation"]))
+        )
+
+    console.print(security_table)
+    console.print(
+        "Security assessment:", security_data["status"]
+    )
+    console.print(
+        "Confirmed vulnerabilities:",
+        security_data["confirmed_vulnerabilities"]
+    )
+    console.print(
+        "Exploit testing: Not performed"
+    )
 
     console.print(
         "Configuration findings:",
@@ -458,7 +592,11 @@ def live_recon(target):
         "http": http_data or {"status": "failed"}
     }
 
-    states = [item["status"] for item in modules.values()]
+    states = [
+        item["status"]
+        for item in modules.values()
+        if item["status"] != "not_applicable"
+    ]
 
     overall = (
         "success" if all(s == "success" for s in states)
@@ -477,7 +615,7 @@ def live_recon(target):
 
 
 if __name__ == "__main__":
-    target = input("Enter authorized HTTPS URL: ")
+    target = input("Enter authorized HTTP/HTTPS URL: ")
 
     if input("Authorized to assess this target? [y/N]: ").strip().lower() == "y":
         live_recon(target)

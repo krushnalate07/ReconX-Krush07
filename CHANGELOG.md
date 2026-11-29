@@ -1,3 +1,38 @@
+# ReconX v3.0.0
+
+## Added
+
+- Integrated live reconnaissance through option 01.
+- HTTP and HTTPS standard-port support.
+- Public DNS and IP discovery.
+- Verified TLS certificate assessment.
+- Certificate-derived subdomain DNS verification.
+- Security configuration and cookie assessment.
+- HTTP redirect evidence.
+- Structured JSON, HTML and TXT live reports.
+- Expanded automated test coverage.
+
+## Changed
+
+- Updated menu to 13 options.
+- Separated live and laboratory assessment scopes.
+- Improved evidence classification.
+- Updated documentation and release branding.
+
+## Removed
+
+- Experimental application security lab modules.
+- Experimental authentication and browser security modules.
+- Unused browser automation dependencies.
+
+## Limitations
+
+Live WAF verification, complete subdomain discovery,
+live port scanning and backend topology verification
+remain outside this release scope.
+
+---
+
 # Changelog
 
 ## [2.3.0] - 2026-11-29
