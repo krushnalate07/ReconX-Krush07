@@ -1,3 +1,4 @@
+import re
 import json
 
 from datetime import datetime
@@ -28,7 +29,7 @@ def run_live_report():
     with recon_console.capture() as capture:
         results = live_recon(target)
 
-    output = capture.get()
+    output = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", capture.get())
     console.print(Text(output))
 
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
