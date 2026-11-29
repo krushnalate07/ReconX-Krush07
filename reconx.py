@@ -26,19 +26,19 @@ console = Console()
 VERSION = "3.0-beta.1"
 
 MODULES = {
-    "01": passive_recon,
-    "02": analyze_active,
-    "03": analyze_dns,
-    "04": discover_subdomains,
-    "05": detect_technology,
-    "06": analyze_headers,
-    "07": analyze_ssl,
-    "08": detect_waf,
-    "09": analyze_network,
-    "10": full_recon,
-    "11": generate_report,
-    "12": analyze_load_balancer,
-    "13": run_live_report
+    "01": run_live_report,
+    "02": passive_recon,
+    "03": analyze_active,
+    "04": analyze_dns,
+    "05": discover_subdomains,
+    "06": detect_technology,
+    "07": analyze_headers,
+    "08": analyze_ssl,
+    "09": detect_waf,
+    "10": analyze_network,
+    "11": full_recon,
+    "12": generate_report,
+    "13": analyze_load_balancer,
 }
 
 
@@ -57,6 +57,12 @@ def banner():
     console.print(
         logo,
         style="bold green",
+        markup=False
+    )
+
+    console.print(
+        "Krushna Rameshwar Late",
+        style="bold cyan",
         markup=False
     )
 
@@ -90,37 +96,37 @@ def show_menu():
     table.add_column("Status")
 
     options = [
-        ("01", "Passive Reconnaissance"),
-        ("02", "Active Reconnaissance"),
-        ("03", "DNS Enumeration"),
-        ("04", "Subdomain Discovery"),
-        ("05", "Technology Fingerprinting"),
-        ("06", "Security Headers Analysis"),
-        ("07", "SSL/TLS Assessment"),
-        ("08", "WAF Detection"),
-        ("09", "Network & Port Analysis"),
-        ("10", "Full Reconnaissance"),
-        ("11", "Generate Report"),
-        ("12", "Load Balancer Analysis"),
-        ("13", "Live Reconnaissance & Reports"),
+        ("01", "Live Reconnaissance & Reports"),
+        ("02", "Passive Reconnaissance"),
+        ("03", "Active Reconnaissance"),
+        ("04", "DNS Enumeration"),
+        ("05", "Subdomain Discovery"),
+        ("06", "Technology Fingerprinting"),
+        ("07", "Security Headers Analysis"),
+        ("08", "SSL/TLS Assessment"),
+        ("09", "WAF Detection"),
+        ("10", "Network & Port Analysis"),
+        ("11", "Full Reconnaissance"),
+        ("12", "Generate Report"),
+        ("13", "Load Balancer Analysis"),
         ("00", "Exit")
     ]
 
     for number, name in options:
 
-        if number == "01":
+        if number == "02":
             status = "[green]Offline OSINT[/green]"
 
-        elif number in ("02", "03", "04", "09"):
+        elif number in ("03", "04", "05", "10"):
             status = "[green]Live Lab[/green]"
 
-        elif number == "10":
+        elif number == "11":
             status = "[green]Full Lab[/green]"
 
-        elif number == "11":
+        elif number == "12":
             status = "[green]Available[/green]"
 
-        elif number in ("08", "12"):
+        elif number in ("09", "13"):
             status = "[green]Lab Mode[/green]"
 
         elif number in MODULES or number == "00":
@@ -165,7 +171,7 @@ def main():
 
         try:
 
-            if choice == "01":
+            if choice == "02":
 
                 console.print(
                     "[cyan]Using offline OSINT sample datasets[/cyan]"
@@ -173,7 +179,7 @@ def main():
 
                 passive_recon()
 
-            elif choice in ("03", "04"):
+            elif choice in ("04", "05"):
 
                 console.print(
                     "[cyan]Using configured local DNS lab[/cyan]"
@@ -183,7 +189,7 @@ def main():
                     "http://127.0.0.1:8000"
                 )
 
-            elif choice == "08":
+            elif choice == "09":
 
                 console.print(
                     "[cyan]Using configured local WAF lab[/cyan]"
@@ -193,7 +199,7 @@ def main():
                     "http://127.0.0.1:8080"
                 )
 
-            elif choice == "09":
+            elif choice == "10":
 
                 console.print(
                     "[cyan]Using configured local network lab[/cyan]"
@@ -201,7 +207,7 @@ def main():
 
                 analyze_network()
 
-            elif choice == "10":
+            elif choice == "11":
 
                 console.print(
                     "[cyan]Using configured Full Reconnaissance lab[/cyan]"
@@ -209,7 +215,7 @@ def main():
 
                 full_recon()
 
-            elif choice == "11":
+            elif choice == "12":
 
                 console.print(
                     "[cyan]Starting ReconX Report Generator[/cyan]"
@@ -221,10 +227,10 @@ def main():
 
                 generate_report()
 
-            elif choice == "13":
+            elif choice == "01":
                 run_live_report()
 
-            elif choice == "12":
+            elif choice == "13":
 
                 console.print(
                     "[cyan]Using configured Load Balancer lab[/cyan]"

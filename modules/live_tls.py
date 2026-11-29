@@ -35,6 +35,7 @@ def analyze_live_tls(target):
             with context.wrap_socket(
                 sock, server_hostname=hostname
             ) as tls:
+                peer = tls.getpeername()
                 cert = tls.getpeercert()
                 certificate_der = tls.getpeercert(binary_form=True)
                 version = tls.version()
@@ -62,6 +63,8 @@ def analyze_live_tls(target):
         results = [
             ("Hostname", hostname),
             ("Port", port),
+            ("Connected IP", peer[0]),
+            ("TCP Connectivity", "Established"),
             ("Certificate Verification", "Passed"),
             ("TLS Version", version),
             ("Cipher Suite", cipher[0]),
@@ -146,6 +149,14 @@ def analyze_live_tls(target):
 
         return {
             "status": "success",
+            "network_evidence": {
+                "connected_ip": peer[0],
+                "port": peer[1],
+                "protocol": "TCP",
+                "connectivity": "established",
+                "tls_verified": True,
+                "additional_connections": 0
+            },
             "properties": dict(results),
             "certificate_dns_names": dns_names,
             "scoped_certificate_names": scoped_names,

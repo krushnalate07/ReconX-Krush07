@@ -1,3 +1,5 @@
+from modules.live_subdomains import analyze_subdomains
+from modules.live_infrastructure import analyze_infrastructure
 from modules.live_page_metadata import extract_page_metadata
 import requests
 
@@ -254,6 +256,18 @@ def analyze_http(target):
                 "Yes" if observed else "No"
             )
 
+        live_infra = analyze_infrastructure(headers)
+
+        infrastructure.add_row(
+            "Public Infrastructure Evidence",
+            str(len(live_infra["evidence"]))
+        )
+
+        infrastructure.add_row(
+            "Additional HTTP Requests",
+            "0"
+        )
+
         console.print(infrastructure)
         console.print(
             "Multiple DNS addresses do not prove "
@@ -283,6 +297,7 @@ def analyze_http(target):
                 "server": headers.get("Server"),
                 "cache_control": headers.get("Cache-Control"),
                 "response_evidence": evidence,
+                "live_analysis": live_infra,
                 "indicators": indicators
             }
         }
@@ -350,6 +365,9 @@ def live_recon(target):
     console.rule("03 - HTTP & Security Headers")
     http_data = safe_module(analyze_http, target)
 
+    console.rule("04 - Certificate Subdomain Evidence")
+    subdomain_data = analyze_subdomains(target, tls_data)
+
     console.rule("Reconnaissance Finished")
     console.print(
         "Review individual results for failures and limitations."
@@ -374,7 +392,8 @@ def live_recon(target):
 
     return {
         "status": overall,
-        "modules": modules
+        "modules": modules,
+        "subdomain_evidence": subdomain_data
     }
 
 
