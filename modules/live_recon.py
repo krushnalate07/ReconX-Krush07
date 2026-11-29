@@ -1,3 +1,6 @@
+from modules.cookie_security import assess_cookies
+from modules.subdomain_verification import verify_subdomains
+from modules.security_assessment import assess_security
 from modules.live_subdomains import analyze_subdomains
 from modules.live_infrastructure import analyze_infrastructure
 from modules.live_page_metadata import extract_page_metadata
@@ -31,6 +34,25 @@ def analyze_http(target):
 
                 status = response.status_code
                 headers = response.headers.copy()
+
+                raw_headers = getattr(
+                    response.raw, "headers", None
+                )
+
+                getlist = getattr(
+                    raw_headers, "getlist", None
+                )
+
+                cookie_headers = (
+                    getlist("Set-Cookie")
+                    if callable(getlist)
+                    else []
+                )
+
+                if not isinstance(cookie_headers, list):
+                    cookie_headers = []
+
+                cookie_data = assess_cookies(cookie_headers)
 
                 console.print(f"HTTP Status: {status}")
 
@@ -274,6 +296,35 @@ def analyze_http(target):
             "load balancing or backend count."
         )
 
+        cookie_table = Table(
+            title="Cookie Security Assessment"
+        )
+        cookie_table.add_column("Cookie")
+        cookie_table.add_column("Secure")
+        cookie_table.add_column("HttpOnly")
+        cookie_table.add_column("SameSite")
+
+        for item in cookie_data["cookies"]:
+            cookie_table.add_row(
+                Text(item["name"]),
+                "Yes" if item["secure"] else "No",
+                "Yes" if item["httponly"] else "No",
+                Text(item["samesite"] or "Not set")
+            )
+
+        console.print(cookie_table)
+        console.print(
+            "Cookie assessment:",
+            cookie_data["status"]
+        )
+        console.print(
+            "Cookie configuration reviews:",
+            cookie_data["review_count"]
+        )
+        console.print(
+            "Authentication behavior not tested."
+        )
+
         console.print("HTTP Requests: 1")
         console.print("Metadata identities are not independently verified.")
 
@@ -282,6 +333,7 @@ def analyze_http(target):
             "http_status": status,
             "page_assessed": page_assessed,
             "security_headers": findings,
+            "cookie_security": cookie_data,
             "recommendations": advice,
             "header_counts": {
                 "present": present,
@@ -368,6 +420,32 @@ def live_recon(target):
     console.rule("04 - Certificate Subdomain Evidence")
     subdomain_data = analyze_subdomains(target, tls_data)
 
+    verification = verify_subdomains(
+        subdomain_data["scope"],
+        subdomain_data["candidates"]
+    )
+
+    subdomain_data["verification"] = verification
+
+    console.print(
+        "DNS-resolved candidates:",
+        verification["resolved_count"]
+    )
+
+    console.rule("05 - Security Configuration Assessment")
+
+    security_data = assess_security(http_data)
+
+    console.print(
+        "Configuration findings:",
+        security_data.get("finding_count", 0)
+    )
+
+    console.print(
+        "Missing headers alone do not confirm vulnerabilities."
+    )
+
+
     console.rule("Reconnaissance Finished")
     console.print(
         "Review individual results for failures and limitations."
@@ -393,7 +471,8 @@ def live_recon(target):
     return {
         "status": overall,
         "modules": modules,
-        "subdomain_evidence": subdomain_data
+        "subdomain_evidence": subdomain_data,
+        "security_assessment": security_data
     }
 
 
