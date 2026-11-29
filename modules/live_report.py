@@ -3,6 +3,7 @@ import json
 
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 from html import escape
 from rich.console import Console
 from rich.text import Text
@@ -15,6 +16,24 @@ console = Console()
 REPORT_DIR = (
     Path(__file__).resolve().parent.parent / "reports"
 )
+
+
+def build_report_name(target, now):
+    try:
+        hostname = urlsplit(target).hostname or "unknown_target"
+    except ValueError:
+        hostname = "unknown_target"
+
+    hostname = re.sub(
+        r"[^a-zA-Z0-9.-]", "_", hostname.lower()
+    ).strip(".-")[:120]
+
+    hostname = hostname or "unknown_target"
+
+    return (
+        f"reconx_live_{hostname}_"
+        + now.strftime("%Y%m%d_%H%M%S_%f")
+    )
 
 
 def run_live_report():
@@ -35,13 +54,11 @@ def run_live_report():
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
 
     now = datetime.now().astimezone()
-    name = "reconx_live_" + now.strftime(
-        "%Y%m%d_%H%M%S_%f"
-    )
+    name = build_report_name(target, now)
 
     data = {
         "framework": "ReconX",
-        "version": "3.0.1",
+        "version": "3.0.2",
         "mode": "Live Reconnaissance",
         "target": target,
         "generated_at": now.isoformat(),
@@ -80,7 +97,7 @@ pre {{
 </style>
 </head>
 <body>
-<h1>ReconX v3.0.1</h1>
+<h1>ReconX v3.0.2</h1>
 <h2>Live Reconnaissance Report</h2>
 <p>Target: {escape(target)}</p>
 <p>Generated: {escape(now.isoformat())}</p>

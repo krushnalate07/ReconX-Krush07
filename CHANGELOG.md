@@ -1,3 +1,15 @@
+# ReconX v3.0.2
+
+## Improved
+
+- Domain-based live report filenames.
+- Consistent HTML, JSON and TXT naming.
+- Sanitized hostname and unique timestamps.
+- Existing reports remain unchanged.
+- No additional dependencies.
+
+---
+
 # ReconX v3.0.1
 
 ## Fixed

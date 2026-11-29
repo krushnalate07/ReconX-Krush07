@@ -2,7 +2,7 @@
 
 ## Automated Web Application Reconnaissance Framework
 
-- Version: 3.0.1
+- Version: 3.0.2
 - Platform: Kali Linux / Compatible Linux
 - Language: Python
 - License: MIT
@@ -122,6 +122,8 @@ Local domain: reconx.test
 Runtime directory: /tmp/reconx-lab
 
 ## Reports
+
+Live report filenames include the target hostname and a timestamp.
 
 Reports are stored in the reports directory.
 
