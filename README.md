@@ -229,3 +229,22 @@ Run automated tests:
     python -m unittest discover -s tests -v
 
 Development validation: 53 automated tests passed.
+
+## v3.0-beta.1
+
+The beta includes:
+
+- Integrated live HTTPS reconnaissance
+- DNS and IP discovery
+- TLS certificate assessment
+- HTTP security header analysis
+- Public HTML metadata
+- Security recommendations
+- Proxy and cache evidence classification
+- HTTP error handling
+- Structured JSON, HTML and TXT reports
+
+Independent WAF verification, complete subdomain discovery,
+live port scanning and backend topology verification
+are not implemented in Live Mode.
+

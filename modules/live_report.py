@@ -40,7 +40,7 @@ def run_live_report():
 
     data = {
         "framework": "ReconX",
-        "version": "3.0-dev",
+        "version": "3.0-beta.1",
         "mode": "Live Reconnaissance",
         "target": target,
         "generated_at": now.isoformat(),
@@ -79,7 +79,7 @@ pre {{
 </style>
 </head>
 <body>
-<h1>ReconX v3.0-dev</h1>
+<h1>ReconX v3.0-beta.1</h1>
 <h2>Live Reconnaissance Report</h2>
 <p>Target: {escape(target)}</p>
 <p>Generated: {escape(now.isoformat())}</p>

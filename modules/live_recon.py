@@ -1,3 +1,4 @@
+from modules.live_page_metadata import extract_page_metadata
 import requests
 
 from urllib.parse import urlsplit
@@ -31,22 +32,31 @@ def analyze_http(target):
 
                 console.print(f"HTTP Status: {status}")
 
-                if not 200 <= status < 300:
+                page_assessed = False
+                html = b""
+
+                if 200 <= status < 300:
+                    content_type = headers.get(
+                        "Content-Type", ""
+                    ).lower()
+
+                    if "text/html" in content_type or "application/xhtml+xml" in content_type:
+                        try:
+                            html = response.raw.read(
+                                1024 * 1024,
+                                decode_content=True
+                            )
+                            page_assessed = bool(html)
+                        except Exception:
+                            console.print(
+                                "Body unavailable. Headers retained."
+                            )
+                else:
                     console.print(
-                        "Normal page unavailable. "
-                        "Page assessment skipped.",
+                        "Non-success response. Header findings "
+                        "apply only to this response.",
                         style="yellow"
                     )
-                    return {
-                        "status": "partial",
-                        "http_status": status,
-                        "page_assessed": False
-                    }
-
-                html = response.raw.read(
-                    1024 * 1024,
-                    decode_content=True
-                )
 
         table = Table(title="Security Headers")
         table.add_column("Header")
@@ -92,7 +102,58 @@ def analyze_http(target):
             "Missing headers are not confirmed vulnerabilities."
         )
 
+
+        recommendations = {
+            "Strict-Transport-Security":
+                "Consider HSTS after confirming HTTPS readiness.",
+            "Content-Security-Policy":
+                "Define and test a suitable content security policy.",
+            "X-Frame-Options":
+                "Review framing restrictions or CSP frame-ancestors.",
+            "X-Content-Type-Options":
+                "Consider setting nosniff.",
+            "Referrer-Policy":
+                "Review referrer information exposure.",
+            "Permissions-Policy":
+                "Restrict unnecessary browser capabilities.",
+            "Cross-Origin-Opener-Policy":
+                "Review browsing context isolation requirements.",
+            "Cross-Origin-Resource-Policy":
+                "Review cross-origin resource access requirements."
+        }
+
+        advice = [
+            {
+                "header": item["header"],
+                "observation": item["status"],
+                "recommendation": recommendations[item["header"]],
+                "classification": "configuration_review"
+            }
+            for item in findings
+            if item["status"] in ("missing", "empty")
+        ]
+
+        review = Table(title="Security Recommendations")
+        review.add_column("Header")
+        review.add_column("Recommendation")
+
+        for item in advice:
+            review.add_row(
+                item["header"],
+                item["recommendation"]
+            )
+
+        console.print(review)
+        console.print(
+            "Recommendations require application-specific review."
+        )
+
         metadata = extract_metadata(headers, html)
+        if page_assessed:
+            metadata.update(extract_page_metadata(html))
+        else:
+            metadata["Page Title"] = "Not assessed"
+            metadata["CMS / Generator"] = "Not assessed"
 
         table = Table(title="Technology Metadata")
         table.add_column("Property")
@@ -178,6 +239,21 @@ def analyze_http(target):
             Text(evidence.get("Vary", "Not disclosed"))
         )
 
+
+        indicators = {
+            "proxy_header_observed": bool(evidence.get("Via")),
+            "cache_age_observed": "Age" in evidence,
+            "cache_policy_observed": "Cache-Control" in evidence,
+            "waf_verified": False,
+            "load_balancer_verified": False
+        }
+
+        for name, observed in indicators.items():
+            infrastructure.add_row(
+                name.replace("_", " ").title(),
+                "Yes" if observed else "No"
+            )
+
         console.print(infrastructure)
         console.print(
             "Multiple DNS addresses do not prove "
@@ -188,10 +264,11 @@ def analyze_http(target):
         console.print("Metadata identities are not independently verified.")
 
         return {
-            "status": "success",
+            "status": "success" if page_assessed else "partial",
             "http_status": status,
-            "page_assessed": True,
+            "page_assessed": page_assessed,
             "security_headers": findings,
+            "recommendations": advice,
             "header_counts": {
                 "present": present,
                 "missing": missing,
@@ -205,7 +282,8 @@ def analyze_http(target):
                 "algorithm": None,
                 "server": headers.get("Server"),
                 "cache_control": headers.get("Cache-Control"),
-                "response_evidence": evidence
+                "response_evidence": evidence,
+                "indicators": indicators
             }
         }
 
@@ -216,6 +294,23 @@ def analyze_http(target):
         )
 
 
+        return {
+            "status": "failed",
+            "error": str(error)
+        }
+
+
+def safe_module(function, target):
+    try:
+        result = function(target)
+        if not isinstance(result, dict):
+            return {"status": "failed", "error": "No result"}
+        return result
+    except Exception as error:
+        console.print(
+            Text(f"Module failed: {error}"),
+            style="red"
+        )
         return {
             "status": "failed",
             "error": str(error)
@@ -247,13 +342,13 @@ def live_recon(target):
     console.print(Text(f"Target: {target}"))
 
     console.rule("01 - DNS & IP Discovery")
-    dns_data = analyze_live_dns(target)
+    dns_data = safe_module(analyze_live_dns, target)
 
     console.rule("02 - SSL/TLS Assessment")
-    tls_data = analyze_live_tls(target)
+    tls_data = safe_module(analyze_live_tls, target)
 
     console.rule("03 - HTTP & Security Headers")
-    http_data = analyze_http(target)
+    http_data = safe_module(analyze_http, target)
 
     console.rule("Reconnaissance Finished")
     console.print(

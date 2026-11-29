@@ -23,7 +23,7 @@ from modules.live_report import run_live_report
 
 console = Console()
 
-VERSION = "3.0-dev"
+VERSION = "3.0-beta.1"
 
 MODULES = {
     "01": passive_recon,
