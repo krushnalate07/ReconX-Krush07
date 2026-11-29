@@ -19,10 +19,11 @@ from modules.load_balancer import analyze_load_balancer
 from modules.network_scan import analyze_network
 from modules.full_recon import full_recon
 from modules.report_generator import generate_report
+from modules.live_report import run_live_report
 
 console = Console()
 
-VERSION = "2.3.0"
+VERSION = "3.0-dev"
 
 MODULES = {
     "01": passive_recon,
@@ -36,7 +37,8 @@ MODULES = {
     "09": analyze_network,
     "10": full_recon,
     "11": generate_report,
-    "12": analyze_load_balancer
+    "12": analyze_load_balancer,
+    "13": run_live_report
 }
 
 
@@ -100,6 +102,7 @@ def show_menu():
         ("10", "Full Reconnaissance"),
         ("11", "Generate Report"),
         ("12", "Load Balancer Analysis"),
+        ("13", "Live Reconnaissance & Reports"),
         ("00", "Exit")
     ]
 
@@ -140,7 +143,7 @@ def main():
 
         choice = Prompt.ask(
             "[bold green]ReconX ~ Select Option[/bold green]",
-            choices=[f"{i:02d}" for i in range(13)]
+            choices=[f"{i:02d}" for i in range(14)]
         )
 
         if choice == "00":
@@ -217,6 +220,9 @@ def main():
                 )
 
                 generate_report()
+
+            elif choice == "13":
+                run_live_report()
 
             elif choice == "12":
 

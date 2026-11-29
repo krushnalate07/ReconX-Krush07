@@ -1,0 +1,103 @@
+import json
+
+from datetime import datetime
+from pathlib import Path
+from html import escape
+from rich.console import Console
+from rich.text import Text
+
+from modules.live_recon import live_recon
+from modules.live_recon import console as recon_console
+
+console = Console()
+
+REPORT_DIR = (
+    Path(__file__).resolve().parent.parent / "reports"
+)
+
+
+def run_live_report():
+    target = input("Enter authorized HTTPS URL: ").strip()
+
+    if input(
+        "Authorized to assess this target? [y/N]: "
+    ).strip().lower() != "y":
+        console.print("Assessment cancelled.")
+        return
+
+    with recon_console.capture() as capture:
+        live_recon(target)
+
+    output = capture.get()
+    console.print(Text(output))
+
+    REPORT_DIR.mkdir(parents=True, exist_ok=True)
+
+    now = datetime.now().astimezone()
+    name = "reconx_live_" + now.strftime(
+        "%Y%m%d_%H%M%S_%f"
+    )
+
+    data = {
+        "framework": "ReconX",
+        "version": "3.0-dev",
+        "mode": "Live Reconnaissance",
+        "target": target,
+        "generated_at": now.isoformat(),
+        "output": output,
+        "limitations": [
+            "Review individual module results.",
+            "Missing headers are not confirmed vulnerabilities.",
+            "Infrastructure topology is not verified."
+        ]
+    }
+
+    html = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ReconX Live Report</title>
+<style>
+body {{
+    background: #0b1120;
+    color: #e2e8f0;
+    font-family: monospace;
+    padding: 30px;
+}}
+h1 {{ color: #22c55e; }}
+pre {{
+    background: #111827;
+    padding: 20px;
+    border: 1px solid #334155;
+    overflow: auto;
+}}
+</style>
+</head>
+<body>
+<h1>ReconX v3.0-dev</h1>
+<h2>Live Reconnaissance Report</h2>
+<p>Target: {escape(target)}</p>
+<p>Generated: {escape(now.isoformat())}</p>
+<pre>{escape(output)}</pre>
+</body>
+</html>"""
+
+    files = {
+        "json": json.dumps(data, indent=4),
+        "txt": output,
+        "html": html
+    }
+
+    for extension, content in files.items():
+        path = REPORT_DIR / f"{name}.{extension}"
+        path.write_text(content, encoding="utf-8")
+        console.print(Text(f"Created: {path}"))
+
+    console.print(
+        "Reports saved. Review individual results.",
+        style="green"
+    )
+
+
+if __name__ == "__main__":
+    run_live_report()
